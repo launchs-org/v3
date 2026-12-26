@@ -39,10 +39,19 @@ func jobManifest(workload model.Workload, runtimeClass string) *batchv1.Job {
 			Completions:           ptr.To(int32(1)),
 			Parallelism:           ptr.To(int32(1)),
 			BackoffLimit:          ptr.To(int32(workload.Spec.Retries)),
-			ActiveDeadlineSeconds: ptr.To(int64(workload.Spec.TimeoutSeconds)),
+			ActiveDeadlineSeconds: ptr.To(jobDeadline(workload)),
 			Template:              template,
 		},
 	}
+}
+
+// jobDeadline は、Job の実行時間の上限(秒)。パイプラインの step は、全体の残り時間の方が短ければ、それにする
+// (全体の制限時間で、動いている step が Kubernetes に止められるようにするため)。
+func jobDeadline(workload model.Workload) int64 {
+	if workload.MaxRunSeconds > 0 {
+		return int64(min(workload.Spec.TimeoutSeconds, workload.MaxRunSeconds))
+	}
+	return int64(workload.Spec.TimeoutSeconds)
 }
 
 // ApplyJob は、job を実行させる。順番は次のとおりで、途中で落ちても、次の回に続きから行く。

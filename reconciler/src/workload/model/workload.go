@@ -166,6 +166,8 @@ type Workload struct {
 	// RestartGeneration は、再起動を指示した回数。Pod のひな形の注釈に書き、変わると、ローリング更新で入れ替わる
 	RestartGeneration int
 	Spec              Spec
+	// MaxRunSeconds は、パイプラインの step の、全体の残り時間。0 なら上限なし。job の Job を作るときだけ使う
+	MaxRunSeconds int
 }
 
 // UsesDedicatedVolume は、専有の Volume をマウントしているかを返す。

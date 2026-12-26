@@ -37,6 +37,10 @@ const (
 	WorkloadSucceeded WorkloadStatus = sharedmodel.WorkloadStatusSucceeded
 	// WorkloadFailed は、job が失敗して終わった。
 	WorkloadFailed WorkloadStatus = sharedmodel.WorkloadStatusFailed
+	// WorkloadPending は、順番を待っているパイプラインの step。
+	WorkloadPending WorkloadStatus = sharedmodel.WorkloadStatusPending
+	// WorkloadSkipped は、実行しないパイプラインの step。
+	WorkloadSkipped WorkloadStatus = sharedmodel.WorkloadStatusSkipped
 	// WorkloadDeleting は、削除を受け付けた(Tenant が削除中のときも含む)。
 	WorkloadDeleting WorkloadStatus = "deleting"
 )
@@ -89,6 +93,10 @@ type WorkloadRecord struct {
 	FinishedAt         *time.Time
 
 	// 次の2つは、他の表から読んで補う値(Workload の行にある列ではない)
+	// PipelineID と StepIndex は、パイプラインの step だけが持つ(他は nil)
+	PipelineID *sharedmodel.PipelineID
+	StepIndex  *int
+
 	TenantDeleting bool // Tenant が削除中か
 	HasPorts       bool // 今の版の Spec にポートがあるか(internal_address を組み立てるのに使う)
 }
@@ -207,6 +215,10 @@ func (workload Workload) Status() WorkloadStatus {
 	}
 	if workload.record.Count != nil && *workload.record.Count == 0 && workload.record.Generation == 1 {
 		return WorkloadStopped
+	}
+	// step は順番を待ってから始めるので、まだ見ていなければ pending
+	if workload.record.PipelineID != nil {
+		return WorkloadPending
 	}
 	// job は作ったら実行するので、まだ見ていなくても running
 	if workload.record.Type == sharedmodel.WorkloadTypeJob {

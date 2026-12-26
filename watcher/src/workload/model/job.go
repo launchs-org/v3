@@ -32,6 +32,7 @@ type Job struct {
 	TenantDeleting     bool
 	StartedAt          *time.Time // reconciler が実行を始めた時刻
 	Finished           bool       // 結果を記録済み(finished_at がある)
+	FinishedAt         *time.Time // 結果を記録した時刻。パイプラインの step の判断に使う
 	Status             *string
 	Reasons            []Reason
 	ObservedGeneration *int64

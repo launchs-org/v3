@@ -182,6 +182,7 @@ type workloadResponse struct {
 	TenantID            string           `json:"tenant_id"`
 	Name                string           `json:"name"`
 	Type                string           `json:"type"`
+	PipelineID          *string          `json:"pipeline_id"` // パイプラインの step でなければ null
 	Count               *int             `json:"count"`
 	SpecVersion         int              `json:"spec_version"`
 	ObservedSpecVersion *int             `json:"observed_spec_version"`
@@ -207,8 +208,14 @@ func newWorkloadResponse(workload model.Workload, domain rule.ClusterDomain) wor
 		text := workload.FinishedAt().UTC().Format(time.RFC3339Nano)
 		finishedAt = &text
 	}
+	var pipelineID *string
+	if id := workload.Record().PipelineID; id != nil {
+		text := id.String()
+		pipelineID = &text
+	}
 	return workloadResponse{
-		ID: workload.ID().String(), TenantID: workload.TenantID().String(), Name: workload.Name(), Type: string(workload.Type()),
+		PipelineID: pipelineID,
+		ID:         workload.ID().String(), TenantID: workload.TenantID().String(), Name: workload.Name(), Type: string(workload.Type()),
 		Count: workload.Count(), SpecVersion: workload.SpecVersion(), ObservedSpecVersion: workload.ObservedSpecVersion(),
 		RestartGeneration: workload.RestartGeneration(), Status: string(workload.Status()), Reasons: reasons,
 		ReadyCount: workload.ReadyCount(), InternalAddress: workload.InternalAddress(domain),
