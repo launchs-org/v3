@@ -24,6 +24,7 @@ type specRow struct {
 	Ports                []byte    `gorm:"column:ports;type:jsonb"`
 	HealthCheck          []byte    `gorm:"column:health_check;type:jsonb"`
 	APIPermissions       []byte    `gorm:"column:api_permissions;type:jsonb"`
+	Profile              *string   `gorm:"column:profile"` // 指定が無ければ NULL
 	CPUMillis            int       `gorm:"column:cpu_millis"`
 	MemoryMiB            int       `gorm:"column:memory_mib"`
 	EphemeralStorageMiB  int       `gorm:"column:ephemeral_storage_mib"`
@@ -54,6 +55,9 @@ func newSpecRow(record model.SpecRecord) (specRow, error) {
 	}
 	if record.DeployTimeoutSeconds > 0 {
 		row.DeployTimeoutSeconds = &record.DeployTimeoutSeconds
+	}
+	if record.Profile != "" {
+		row.Profile = &record.Profile
 	}
 	var err error
 	if row.Command, err = marshalOptional(record.Command); err != nil {
@@ -96,6 +100,9 @@ func (row specRow) record() (model.SpecRecord, error) {
 	}
 	if row.DeployTimeoutSeconds != nil {
 		record.DeployTimeoutSeconds = *row.DeployTimeoutSeconds
+	}
+	if row.Profile != nil {
+		record.Profile = *row.Profile
 	}
 	targets := []struct {
 		name   string

@@ -54,6 +54,7 @@ type SpecInput struct {
 	HealthCheck          *HealthCheckInput // null と省略は nil。{} は、中身の無い入力(省略と同じ)
 	Mounts               []MountInput
 	APIPermissions       []auth.PermissionInput
+	Profile              string
 	ImagePullAuthGiven   bool // 後で作る項目
 }
 
@@ -76,6 +77,7 @@ type Spec struct {
 	retries              *int // job だけ
 	timeoutSeconds       *int // job だけ
 	permissions          []auth.Permission
+	profile              sharedmodel.Profile
 	createdAt            time.Time
 }
 
@@ -111,6 +113,7 @@ func newSpec(list *problemList, prefix string, input SpecInput, limits rule.Limi
 	}
 	spec.mounts = newMounts(list, fieldPath(prefix, "mounts"), input.Mounts, spec.files)
 	spec.permissions = auth.NewPermissions(&list.Problems, fieldPath(prefix, "api_permissions"), input.APIPermissions)
+	spec.profile = newProfile(list, fieldPath(prefix, "profile"), input.Profile, kind)
 	checkCommand(list, prefix, input)
 	spec.stopGraceSeconds = pickSeconds(list, fieldPath(prefix, "stop_grace_seconds"), input.StopGraceSeconds,
 		secondsRange{fallback: DefaultStopGraceSeconds, minimum: 0, maximum: maxStopGraceSeconds})

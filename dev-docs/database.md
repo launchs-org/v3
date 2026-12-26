@@ -120,6 +120,7 @@ DB とクラスタの取り違えを防ぐための、1行だけのテーブル�
 | `image_pull_auth` | `jsonb` | runner | `{username, ciphertext, key_id}`。password を暗号化する。実装は後 |
 | `health_check` | `jsonb` | runner | |
 | `api_permissions` | `jsonb` | runner | `[{action, workload}]` |
+| `profile` | `text` | runner | `job` だけ。`rootless_build`。指定が無ければ NULL |
 | `deploy_timeout_seconds` | `integer` | runner | `long_running` だけ |
 | `retries` / `timeout_seconds` | `integer` | runner | `job` だけ |
 | `created_at` | `timestamptz` | runner | |

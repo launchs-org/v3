@@ -247,6 +247,7 @@ func TestSpec_EveryFieldIsCompared(test *testing.T) {
 		// job だけの項目。job はデプロイできないので、比べることが無い
 		"retries":        {func(spec *Spec) { spec.retries = new(int) }, true},
 		"timeoutSeconds": {func(spec *Spec) { spec.timeoutSeconds = new(int) }, true},
+		"profile":        {func(spec *Spec) { spec.profile = sharedmodel.ProfileRootlessBuild }, true},
 		"createdAt":      {func(spec *Spec) { spec.createdAt = spec.createdAt.Add(time.Hour) }, true},
 	}
 	if fields := reflect.TypeFor[Spec]().NumField(); len(cases) != fields {
