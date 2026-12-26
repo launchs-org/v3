@@ -45,3 +45,15 @@ func TestJob_OutputOfLastInstance(test *testing.T) {
 		test.Errorf("new のはずが %v", state.Output)
 	}
 }
+
+// TestJob_OutputOfSucceededOnly は、成功した job が、失敗した回の Instance の文字列を返さないことを確かめる。
+func TestJob_OutputOfSucceededOnly(test *testing.T) {
+	failedCode := 1
+	observation := JobObservation{Found: true, Complete: true, Instances: []InstanceObservation{
+		{ExitCode: &failedCode, ExitedAt: time.Now(), Message: "failed attempt"},
+	}}
+	state, _ := observation.Judge(Job{}, time.Now())
+	if state.Output != nil {
+		test.Errorf("nil のはずが %q", *state.Output)
+	}
+}
