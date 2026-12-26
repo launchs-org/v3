@@ -2,7 +2,7 @@
 
 # shared のコード
 
-最終更新: 2026-12-27 01:37 JST
+最終更新: 2026-12-27 02:45 JST
 
 [← コードの索引](README.md)
 
@@ -277,6 +277,13 @@ Kubernetes への接続を担当する
 ### [labels.go](../../../shared/model/labels.go)
 
 型と関数は無い(定数、変数、パッケージの説明だけ)。
+
+### [pipeline.go](../../../shared/model/pipeline.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `PipelineID` | 型 | パイプラインの ID(UUID v7) |
+| `PipelineID.String` | メソッド | ID の文字列を返す |
 
 ### [profile.go](../../../shared/model/profile.go)
 
