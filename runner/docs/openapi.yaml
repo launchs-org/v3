@@ -1638,6 +1638,12 @@ components:
           description: この Workload が実行基盤の API でできること。含めて送れるのは PaaS の鍵だけ
           items:
             $ref: "#/components/schemas/ApiPermission"
+        profile:
+          type: string
+          enum: [rootless_build]
+          description: |
+            `job` だけ。Pod の権限の組。`rootless_build` は、rootless のイメージのビルドに要るシステムコール(user namespace と mount)を許す。
+            ノードの準備(dev-docs/operations.md)が無いクラスタでは、Pod が作れず失敗する
         deploy_timeout_seconds:
           type: integer
           minimum: 30

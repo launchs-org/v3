@@ -101,6 +101,7 @@ type specRequest struct {
 	DeployTimeoutSeconds *int                `json:"deploy_timeout_seconds"`
 	Retries              *int                `json:"retries"`
 	TimeoutSeconds       *int                `json:"timeout_seconds"`
+	Profile              string              `json:"profile"`
 	ImagePullAuth        *json.RawMessage    `json:"image_pull_auth"`
 	HealthCheck          *healthCheckRequest `json:"health_check"`
 	Mounts               []mountBody         `json:"mounts"`
@@ -120,6 +121,7 @@ func (body specRequest) input() model.SpecInput {
 		StopGraceSeconds: body.StopGraceSeconds, DeployTimeoutSeconds: body.DeployTimeoutSeconds,
 		Retries: body.Retries, TimeoutSeconds: body.TimeoutSeconds,
 		HealthCheck: body.HealthCheck.input(), ImagePullAuthGiven: body.ImagePullAuth != nil,
+		Profile: body.Profile,
 	}
 	if body.Resources != nil {
 		input.Resources = model.ResourcesInput{

@@ -18,6 +18,16 @@ NetworkPolicy だけでは、利用者のコンテナを閉じ込めきれない
 | 終わった Pod の片付けの基準(kube-controller-manager の `terminated-pod-gc-threshold`、既定 12500)を下げる(例: 500) | 追い出しを繰り返す Workload の、終わった Pod の記録が溜まり、クラスタ全体の読み書きが重くなる | kube-controller-manager の引数を見る |
 | kubelet の `podPidsLimit` を設定する | 1つのコンテナが、ノードのプロセスの数を使い切る | kubelet の設定を見る |
 
+## rootless_build を使うためのノードの準備
+
+`deploy/base/node-setup` の DaemonSet を入れる(`kubectl apply -k deploy/base/node-setup`)。特権の Pod が各ノードで次の 2 つをする。
+
+- `/var/lib/kubelet/seccomp/launchs/rootless-build.json` を置く。
+- `user.max_user_namespaces` が 11255 より小さければ、11255 にする(Talos の既定は 0)。
+
+特権の DaemonSet を置きたくない場合は、同じ 2 つをノードの設定で行う。準備が無いと、`rootless_build` の job だけが失敗する。
+DaemonSet を消しても、ノードのファイルと値は残る。
+
 ## 使用量が出ないとき
 
 watcher のログに「仕事に失敗しました」(`step=usage`)が出る。

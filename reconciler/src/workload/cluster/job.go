@@ -30,6 +30,7 @@ func jobManifest(workload model.Workload, runtimeClass string) *batchv1.Job {
 	template := deploymentManifest(workload, runtimeClass, 0, jobConfigName(workload)).Spec.Template
 	template.Annotations = nil
 	template.Spec.RestartPolicy = "Never"
+	applyProfile(&template.Spec, workload.Spec.Profile)
 	return &batchv1.Job{
 		TypeMeta:   metav1.TypeMeta{APIVersion: "batch/v1", Kind: "Job"},
 		ObjectMeta: metav1.ObjectMeta{Name: workload.Name, Namespace: workload.Namespace(), Labels: workloadLabels(ref)},
