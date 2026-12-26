@@ -93,6 +93,7 @@ DB とクラスタの取り違えを防ぐための、1行だけのテーブル�
 | `unready_since` | `timestamptz` | watcher | 今のあるべき状態になっていない時間の始まり。反映の途中は、`generation` が変わったのを見た時刻(`deploy_timeout_seconds` を測る)。反映の後は、使える数(準備ができて 10 秒続いたもの)が `count` に足りなくなった時刻(60 秒を測る)。`running` で足りているとき、`stopped` のときは NULL。一度入れたら、その状態が続く間は動かさない。Tenant が `ready` になるまでは入れない |
 | `job_started_at` | `timestamptz` | reconciler | `job` だけ。実行を始めた時刻。始めた後で Job が無くなっていたら、作り直さない |
 | `exit_code` | `integer` | watcher | `job` だけ |
+| `output` | `text` | watcher | `job` だけ。コンテナの終了メッセージ(4 KiB まで) |
 | `finished_at` | `timestamptz` | watcher | `job` だけ。NULL でなければ終わっている |
 | `created_at` / `updated_at` | `timestamptz` | runner | |
 

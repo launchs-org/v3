@@ -67,6 +67,6 @@ func (repo *WorkloadRepository) UpdateJobState(ctx context.Context, id sharedmod
 	}
 	return repo.updateWithEvent(ctx, id, event, func(tx *gorm.DB) *gorm.DB { return tx.Where("finished_at IS NULL") }, map[string]any{
 		"status": state.Status, "reasons": gorm.Expr("?::jsonb", string(reasons)), "ready_count": state.ReadyCount,
-		"observed_generation": state.ObservedGeneration, "exit_code": state.ExitCode, "finished_at": state.FinishedAt,
+		"observed_generation": state.ObservedGeneration, "exit_code": state.ExitCode, "output": state.Output, "finished_at": state.FinishedAt,
 	})
 }

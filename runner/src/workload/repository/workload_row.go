@@ -11,7 +11,7 @@ import (
 )
 
 // workloadRow は、workloads の行のうち、runner が書く列(dev-docs/database.md)。
-// watcher の列(status、reasons、observed_spec_version、observed_generation、ready_count、unready_since、exit_code、finished_at)は持たない。
+// watcher の列(status、reasons、observed_spec_version、observed_generation、ready_count、unready_since、exit_code、output、finished_at)は持たない。
 // 持つと、保存のたびに watcher の書いた値を上書きしてしまうため。
 type workloadRow struct {
 	ID                 string     `gorm:"column:id;primaryKey"`
@@ -51,6 +51,7 @@ type workloadView struct {
 	ReadyCount          *int       `gorm:"column:ready_count"`
 	ObservedGeneration  *int64     `gorm:"column:observed_generation"`
 	ExitCode            *int       `gorm:"column:exit_code"`
+	Output              *string    `gorm:"column:output"`
 	FinishedAt          *time.Time `gorm:"column:finished_at"`
 	CreatedAt           time.Time  `gorm:"column:created_at"`
 	UpdatedAt           time.Time  `gorm:"column:updated_at"`
@@ -63,7 +64,7 @@ const workloadsTable = "workloads AS w"
 
 // workloadColumns は、workloadView に読む列。Tenant の削除中かと、今の版にポートがあるかは、結合した表から求める。
 const workloadColumns = "w.id, w.tenant_id, w.name, w.type, w.count, w.spec_version, w.restart_generation, w.generation, w.superseded_versions, w.settled_generation, w.delete_requested_at, " +
-	"w.status, w.reasons, w.observed_spec_version, w.ready_count, w.observed_generation, w.exit_code, w.finished_at, w.created_at, w.updated_at, " +
+	"w.status, w.reasons, w.observed_spec_version, w.ready_count, w.observed_generation, w.exit_code, w.output, w.finished_at, w.created_at, w.updated_at, " +
 	"(t.delete_requested_at IS NOT NULL) AS tenant_deleting, (COALESCE(jsonb_array_length(s.ports), 0) > 0) AS has_ports"
 
 // record は、読んだ行を model の値に戻す。
@@ -81,7 +82,7 @@ func (view workloadView) record() (model.WorkloadRecord, error) {
 		CreatedAt: view.CreatedAt.UTC(), UpdatedAt: view.UpdatedAt.UTC(),
 		SupersededVersions: view.SupersededVersions, SettledGeneration: view.SettledGeneration,
 		Status: view.Status, Reasons: reasons, ObservedSpecVersion: view.ObservedSpecVersion, ReadyCount: view.ReadyCount, ObservedGeneration: view.ObservedGeneration,
-		ExitCode: view.ExitCode, FinishedAt: table.UTCPointer(view.FinishedAt),
+		ExitCode: view.ExitCode, Output: view.Output, FinishedAt: table.UTCPointer(view.FinishedAt),
 		TenantDeleting: view.TenantDeleting, HasPorts: view.HasPorts,
 	}, nil
 }
