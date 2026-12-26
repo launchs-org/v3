@@ -31,6 +31,7 @@ PaaS が `job` で rootless の BuildKit を動かし、作ったイメージを
 - Talos の `user.max_user_namespaces` は全ノードで `0`。特権の DaemonSet から `11255` に書き換えられ、`/var/lib/kubelet/seccomp` にプロファイルを置けた。
 - `baseline` の namespace で、同じ rootless BuildKit の job が、`RuntimeDefault` では失敗し(`operation not permitted`)、`Localhost` のプロファイルでは `RUN` を含むビルドと push を終えた。
 - プロファイルは、moby の既定に `clone`、`clone3`、`unshare`、`mount`、`umount2`、`pivot_root`、`setns`、`sethostname`、`mount_setattr`、`open_tree`、`move_mount`、`fsopen`、`fsmount`、`fsconfig`、`keyctl` の許可を足したもの(実装で減らせるかを見る)。
+- 上の試験のプロファイルは Docker の形式のままで、kubelet が capability の条件を読み飛ばし、`bpf` なども許していた(レビューで判明)。実装では OCI の形式に直して条件付きの規則を消し、ローカルの k3s で `RUN` を含むビルドを確かめた。直した版は Talos では未確認。
 - クラスタ内の名前で push したイメージを、`localhost:30501`(NodePort)から digest と imagePullSecrets で pull できた。鍵なし(`imagePullPolicy: Always`)は失敗した。
 - 確かめていないこと: Tenant の NetworkPolicy の下での動作、大きいイメージ、AppArmor のあるノード。
 

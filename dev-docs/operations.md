@@ -25,7 +25,7 @@ NetworkPolicy だけでは、利用者のコンテナを閉じ込めきれない
 - `/var/lib/kubelet/seccomp/launchs/rootless-build.json` を置く。
 - `user.max_user_namespaces` が 11255 より小さければ、11255 にする(Talos の既定は 0)。
 
-特権の DaemonSet を置きたくない場合は、同じ 2 つをノードの設定で行う。準備が無いと、`rootless_build` の job だけが失敗する。
+特権の DaemonSet を置きたくない場合は、同じ 2 つをノードの設定で行う。準備が無いと、`rootless_build` の job だけが動かない。コンテナが作られないまま(`CreateContainerError`、`cannot load seccomp profile`)、`timeout_seconds` を超えてから `failed` になる。
 DaemonSet を消しても、ノードのファイルと値は残る。
 
 ## 使用量が出ないとき

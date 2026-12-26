@@ -25,7 +25,9 @@ spec:
           args:
             - |
               mkdir -p /seccomp/launchs
-              cp /profile/rootless-build.json /seccomp/launchs/
+              # 書きかけのファイルを読ませないように、別の名前に書いてから置き換える
+              cp /profile/rootless-build.json /seccomp/launchs/.rootless-build.json.tmp
+              mv /seccomp/launchs/.rootless-build.json.tmp /seccomp/launchs/rootless-build.json
               # 0 や小さい値(Talos の既定は 0)のときだけ増やす。大きくしてある環境の値は下げない
               if [ "$(cat /proc/sys/user/max_user_namespaces)" -lt 11255 ]; then
                 echo 11255 > /proc/sys/user/max_user_namespaces

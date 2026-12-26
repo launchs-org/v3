@@ -1643,7 +1643,7 @@ components:
           enum: [rootless_build]
           description: |
             `job` だけ。Pod の権限の組。`rootless_build` は、rootless のイメージのビルドに要るシステムコール(user namespace と mount)を許す。
-            ノードの準備(dev-docs/operations.md)が無いクラスタでは、Pod が作れず失敗する
+            ノードの準備(dev-docs/operations.md)が無いクラスタでは、コンテナが作られず、`timeout_seconds` を超えて失敗する
         deploy_timeout_seconds:
           type: integer
           minimum: 30

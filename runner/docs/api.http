@@ -311,3 +311,17 @@ Content-Type: application/json
     ]
   }
 }
+
+### user namespace を使える job を作る(rootless のイメージのビルド用。job だけ。ノードの準備は dev-docs/operations.md)
+POST {{baseUrl}}/api/v1/tenants/{{tenantId}}/workloads
+Authorization: Bearer {{paasApiKey}}
+Content-Type: application/json
+
+{
+  "name": "build", "type": "job",
+  "spec": {
+    "image": "busybox:1.37",
+    "command": ["sh", "-c", "unshare -U -r true"],
+    "profile": "rootless_build"
+  }
+}
