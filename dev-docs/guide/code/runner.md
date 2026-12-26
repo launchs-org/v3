@@ -2,7 +2,7 @@
 
 # runner のコード
 
-最終更新: 2026-12-27 02:45 JST
+最終更新: 2026-12-27 02:52 JST
 
 [← コードの索引](README.md)
 
@@ -1436,6 +1436,7 @@ Workload(Spec、Instance を含む)の値と規則を持つ
 | `NewPipelineRequest` | 関数 | 作成の要求を確かめて作る |
 | `newWorkspace` | 関数 | workspace の指定を確かめる |
 | `withWorkspace` | 関数 | workspace があれば、step の mounts に足した Spec の入力を返す |
+| `newStepSpec` | 関数 | step の Spec を、workspace の mounts を足して job の Spec として確かめる |
 | `PipelineRequest.ID` | メソッド | パイプラインの ID を返す |
 | `PipelineRequest.Name` | メソッド | パイプラインの name を返す |
 | `PipelineRequest.Workspace` | メソッド | workspace の指定を返す |

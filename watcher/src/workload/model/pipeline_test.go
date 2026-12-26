@@ -18,6 +18,8 @@ func TestPipeline_Judge(test *testing.T) {
 	ownTimeout := Job{Finished: true, FinishedAt: &earlier, Status: text(JobFailed), Reasons: orderReasons([]string{model.ReasonJobTimeout})}
 	wholeTimeout := Job{Finished: true, FinishedAt: &later, Status: text(JobFailed), Reasons: orderReasons([]string{model.ReasonJobTimeout})}
 	running := Job{StartedAt: &earlier, Status: text(JobRunning)}
+	lost := failed
+	lost.StartedAt = &earlier
 	waiting := Job{}
 	cases := []struct {
 		name     string
@@ -31,7 +33,13 @@ func TestPipeline_Judge(test *testing.T) {
 		{"前が失敗", later, []Job{failed, waiting, waiting}, []string{"skipped", "skipped"}, ""},
 		{"前が飛ばされた", later, []Job{failed, skipped, waiting}, []string{"skipped"}, ""},
 		{"制限時間の 1 秒前", later, []Job{running, waiting}, nil, ""},
-		{"制限時間ちょうど", now, []Job{running, waiting}, []string{"failed", "skipped"}, ""},
+		// 始めた step は、Job の判定を待つ
+		{"制限時間ちょうど", now, []Job{running, waiting}, []string{"skipped"}, ""},
+		{"猶予の 1 秒前", now.Add(-startedStepGrace + time.Second), []Job{running}, nil, ""},
+		{"猶予ちょうど", now.Add(-startedStepGrace), []Job{running, waiting}, []string{"failed", "skipped"}, ""},
+		{"制限時間の 1 秒前に Kubernetes が止めた", earlier.Add(time.Second), []Job{ownTimeout, skipped}, nil, "failed timeout"},
+		{"開始の記録の後に Job が無く、期限を過ぎた", earlier, []Job{lost, skipped}, nil, "failed timeout"},
+		{"期限の前に失敗した始めた step", later, []Job{lost, skipped}, nil, "failed step_failed"},
 		{"全部成功", now, []Job{succeeded, succeeded}, nil, "succeeded "},
 		{"途中で失敗", later, []Job{succeeded, failed, skipped}, nil, "failed step_failed"},
 		{"全体の時間切れで skipped", now, []Job{succeeded, skipped}, nil, "failed timeout"},

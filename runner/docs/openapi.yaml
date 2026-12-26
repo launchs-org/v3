@@ -2189,7 +2189,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [progressing, running, degraded, stopped, succeeded, failed]
+          enum: [progressing, running, degraded, stopped, skipped, succeeded, failed]
         ready_count:
           type: integer
         count:

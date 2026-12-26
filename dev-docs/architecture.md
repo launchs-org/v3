@@ -200,7 +200,7 @@ runner は、機能ごとのパッケージ(`runner/src/<機能>/<層>`)に分�
 
 - Workload の機能の中にある(Spec、mounts の確認、行の作成を使うため)。runner は Tenant → Volume の順にロックして、`pipelines`、workspace の `volumes`(`ws-` + ID)、全部の step の `workloads` と `specs` を 1 つのトランザクションで作る。
 - reconciler の Step `job`: 順番が来た step(前が全部 `succeeded`、制限時間の前)だけ Job を作る。始めた記録を書く `UPDATE` でも同じ条件を確かめる。Job の `activeDeadlineSeconds` は、step の `timeout_seconds` と全体の残り時間の短い方(全体の制限時間で Kubernetes が止める)。指紋や Pod のひな形は変えない。
-- watcher の Step `pipeline`(`job` の後。DB だけを読む): 前が成功でなければ後ろを `skipped`、時間切れなら始めた step を `failed`・残りを `skipped`。step が全部終わったのを読んだ回に、パイプラインの `status` を書く。`pending` は DB に書かず、`status` が NULL の step を runner がそう返す。
+- watcher の Step `pipeline`(`job` の後。DB だけを読む): 前が成功でなければ後ろを `skipped`、時間切れなら始めていない step を `skipped`。始めた step は Job の結果(JobStep)を優先し、6 分たっても終わらないときだけ `failed`。step が全部終わったのを読んだ回に、パイプラインの `status` を書く。`pending` は DB に書かず、`status` が NULL の step を runner がそう返す。
 - workspace の片付けは、`pipelines.finished_at` から判断する(reconciler が PVC を消し、watcher が行を消す)。削除の受け付けと違い、DB の列を書き足さない。
 
 ## Volume(段階 5)

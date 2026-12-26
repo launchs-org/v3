@@ -100,7 +100,7 @@ func NewPipelineRequest(id sharedmodel.PipelineID, input PipelineInput, limits r
 			list.Add(prefix+".name", "パイプラインの name と - でつないで 63 文字以内にしてください")
 		}
 		taken[step.Name] = true
-		spec := newSpec(list, prefix+".spec", withWorkspace(step.Spec, request.workspace, id), limits, sharedmodel.WorkloadTypeJob)
+		spec := newStepSpec(list, prefix, step.Spec, request, limits)
 		request.steps = append(request.steps, WorkloadRequest{kind: sharedmodel.WorkloadTypeJob, name: Name(full), spec: spec})
 	}
 	if err := list.err(); err != nil {
@@ -142,6 +142,32 @@ func withWorkspace(input SpecInput, workspace *Workspace, id sharedmodel.Pipelin
 		input.Mounts = append(append([]MountInput{}, input.Mounts...), MountInput{Volume: WorkspaceVolumeName(id), Path: workspace.Path})
 	}
 	return input
+}
+
+// newStepSpec は、step の Spec を、workspace の mounts を足して job の Spec として確かめる。
+// 足した mounts の誤りは、利用者が送っていない項目を指さないように、workspace の誤りにする。
+func newStepSpec(list *problemList, prefix string, input SpecInput, request PipelineRequest, limits rule.Limits) Spec {
+	workspace := request.workspace
+	found := &problemList{}
+	spec := newSpec(found, prefix+".spec", withWorkspace(input, workspace, request.id), limits, sharedmodel.WorkloadTypeJob)
+	list.tooLarge = list.tooLarge || found.tooLarge
+	var invalid *rule.InputError
+	if !errors.As(found.Err(), &invalid) {
+		return spec
+	}
+	mounts := prefix + ".spec.mounts"
+	added := fmt.Sprintf("%s[%d].path", mounts, len(input.Mounts))
+	for _, problem := range invalid.Problems {
+		switch {
+		case workspace != nil && problem.Field == added:
+			list.Add("workspace.path", prefix+": "+problem.Message)
+		case workspace != nil && problem.Field == mounts:
+			list.Add(mounts, fmt.Sprintf("workspace の分を含めて %d 個までにしてください", maxMounts))
+		default:
+			list.Add(problem.Field, problem.Message)
+		}
+	}
+	return spec
 }
 
 // ID は、パイプラインの ID を返す。

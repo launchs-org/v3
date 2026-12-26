@@ -9,6 +9,16 @@ import (
 	"github.com/launchs-org/shared/model"
 )
 
+const (
+	// deadlineSlack は、時間切れで止められた step を、全体の制限時間のせいとみなすときに許す早さ。
+	// Kubernetes は Job の開始時刻を秒に切り捨てて数えるので、DB の制限時間より 1 秒近く早く止めることがある(時計のずれの分も足す)。
+	deadlineSlack = 2 * time.Second
+	// startedStepGrace は、制限時間を過ぎてから、始めた step をここで閉じるまで待つ時間。始めた step の結果は、
+	// Job を見る JobStep の判定を優先する(期限内に成功した step を、観測の前に失敗にしないため)。Job の失敗の条件は
+	// Pod が止まってから付くので、stop_grace_seconds の上限(300 秒)より長くする。
+	startedStepGrace = 6 * time.Minute
+)
+
 // Pipeline は、DB に書かれたパイプラインと、実行順の step のうち、watcher が判断するのに要るもの。
 type Pipeline struct {
 	ID              model.PipelineID
@@ -61,13 +71,15 @@ func (job Job) succeeded() bool {
 // Judge は、パイプラインの状態を判断する。時計は引数で受け取る。
 //
 //   - 前の step が成功でない終わり方をした: 後ろの step は実行しない(skipped)
-//   - 制限時間になった: 始めた step は failed(job_timeout)、始めていない step は skipped
+//   - 制限時間になった: 始めていない step は skipped
+//   - 制限時間から startedStepGrace たった: 始めた step がまだ終わっていなければ failed(job_timeout)
 //   - 全部の step が終わった(読んだ時点で): 全部成功なら succeeded、他は failed
 //
 // step を終わらせる回と、パイプラインを終わらせる回は分ける。step の書き込みは、reconciler が同時に始めると
 // 通らないことがあるので、終わったことを読み直してから、パイプラインを終わらせる。
 func (pipeline Pipeline) Judge(now time.Time) PipelineDecision {
 	expired := !now.Before(pipeline.Deadline)
+	overdue := !now.Before(pipeline.Deadline.Add(startedStepGrace))
 	decision := PipelineDecision{}
 	broken, unfinished := false, false
 	for _, step := range pipeline.Steps {
@@ -79,7 +91,7 @@ func (pipeline Pipeline) Judge(now time.Time) PipelineDecision {
 		switch {
 		case (broken || expired) && step.StartedAt == nil:
 			decision.Closes = append(decision.Closes, step.closeAs(model.WorkloadStatusSkipped, nil, now))
-		case expired:
+		case overdue && step.StartedAt != nil:
 			decision.Closes = append(decision.Closes, step.closeAs(JobFailed, []string{model.ReasonJobTimeout}, now))
 		}
 	}
@@ -111,13 +123,21 @@ func (pipeline Pipeline) result(now time.Time) *PipelineResult {
 	return &PipelineResult{Status: model.PipelineStatusFailed, Reason: &reason, FinishedAt: now}
 }
 
-// timedOut は、最初に成功しなかった step が、全体の制限時間のせいで終わったかを返す。
-// 前の step が全部成功したのに skipped なら時間切れ。failed なら、時間切れの理由があり、制限時間より後に終わったもの
-// (step 自身の timeout_seconds で止まったものと分ける)。
+// timedOut は、最初に成功しなかった step が、全体の制限時間のせいで終わったかを返す。次のどれかなら時間切れ。
+//   - 前の step が全部成功したのに skipped
+//   - 始めた step が、制限時間より後に失敗で終わった(理由は問わない。開始の記録の直後に reconciler が落ちると、
+//     Job が無いまま job_failed になる)
+//   - 時間切れの理由があり、制限時間の直前(deadlineSlack)より後に終わった(それより前は、step 自身の timeout_seconds)
 func (pipeline Pipeline) timedOut(step Job) bool {
 	if step.Status != nil && *step.Status == model.WorkloadStatusSkipped {
 		return true
 	}
+	if step.FinishedAt == nil {
+		return false
+	}
+	if step.StartedAt != nil && !step.FinishedAt.Before(pipeline.Deadline) {
+		return true
+	}
 	timeout := slices.ContainsFunc(step.Reasons, func(reason Reason) bool { return reason.Code == model.ReasonJobTimeout })
-	return timeout && step.FinishedAt != nil && !step.FinishedAt.Before(pipeline.Deadline)
+	return timeout && !step.FinishedAt.Before(pipeline.Deadline.Add(-deadlineSlack))
 }

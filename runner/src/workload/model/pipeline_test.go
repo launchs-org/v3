@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +45,9 @@ func TestPipeline_Request(test *testing.T) {
 		{"job でない項目", PipelineInput{Name: "ci", Steps: []PipelineStepInput{{Name: "a", Spec: SpecInput{Image: "nginx", Ports: []PortInput{{Name: "http", Port: 80, Protocol: "http"}}}}}}, "steps[0].spec.ports"},
 		{"workspace の大きさ", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &zero, Path: "/work"}, Steps: []PipelineStepInput{stepInput("a")}}, "workspace.size_gib"},
 		{"workspace の path", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &size, Path: "work"}, Steps: []PipelineStepInput{stepInput("a")}}, "workspace.path"},
-		{"workspace が files と重なる", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &size, Path: "/work"}, Steps: []PipelineStepInput{{Name: "a", Spec: SpecInput{Image: "nginx", Files: []FileInput{{Path: "/work/a", Content: &secretValue}}}}}}, "steps[0].spec.mounts[0].path"},
+		{"workspace が files と重なる", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &size, Path: "/work"}, Steps: []PipelineStepInput{{Name: "a", Spec: SpecInput{Image: "nginx", Files: []FileInput{{Path: "/work/a", Content: &secretValue}}}}}}, "workspace.path"},
+		{"workspace が利用者の mounts と重なる", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &size, Path: "/work"}, Steps: []PipelineStepInput{{Name: "a", Spec: SpecInput{Image: "nginx", Mounts: []MountInput{{Volume: "data", Path: "/work"}}}}}}, "workspace.path"},
+		{"workspace を足すと mounts が多すぎる", PipelineInput{Name: "ci", Workspace: &WorkspaceInput{SizeGiB: &size, Path: "/work"}, Steps: []PipelineStepInput{{Name: "a", Spec: SpecInput{Image: "nginx", Mounts: fullMounts()}}}}, "steps[0].spec.mounts"},
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
@@ -106,4 +109,13 @@ func checkStepDeletion(test *testing.T, step Workload) {
 	if err := step.CheckDeletable(); err != nil {
 		test.Errorf("削除中の step への重ねた削除は通るはずが %v でした", err)
 	}
+}
+
+// fullMounts は、上限ちょうどの数の mounts を作る。
+func fullMounts() []MountInput {
+	mounts := make([]MountInput, maxMounts)
+	for index := range mounts {
+		mounts[index] = MountInput{Volume: "data", Path: "/data" + strconv.Itoa(index)}
+	}
+	return mounts
 }
