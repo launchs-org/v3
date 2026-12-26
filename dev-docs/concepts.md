@@ -12,7 +12,7 @@ Kubernetes を隠して、Tenant の中に Workload、Volume、Route を宣言�
 - Workload は、1種類のコンテナを指定した数だけ動かすもの。動かし続ける `long_running` と、1回実行して終わる `job` がある。
 - 外部への公開は Route、永続化するデータは Volume で、どちらも Workload とは別に作る。
 - DB もアプリもワーカーも、それぞれ Workload として動かし、同じ Tenant の中で通信させる。この組み合わせで、たいていのシステムをデプロイできる。
-  - 起動の順番(DB の後にアプリ、など)は実行基盤では管理しない。アプリは、接続先がつながるまでやり直す作りにする。
+  - 起動の順番(DB の後にアプリ、など)は実行基盤では管理しない。アプリは、接続先がつながるまでやり直す作りにする。job だけは、パイプラインで順番に実行できる(「パイプライン」の節)。
 - 状態の監視、ログの収集と保存と削除(ローテーション)も実行基盤が行う。
 
 ## 全体の構成
@@ -187,6 +187,27 @@ Tenant 以外のリソースは、どれか1つの Tenant に属する。Tenant 
   - Kubernetes の自動削除(`ttlSecondsAfterFinished`)は使わない。結果を記録する前に消えることがあるため。
   - Pod を消してもログが残るように、ログは実行基盤が集めて別に保存する(「ログ」の節)。
 - 終わった `job`(`succeeded` と `failed`)は、専有の Volume の「マウント中」にも、Tenant の上限の Workload の数にも数えない。実際にはもう何も動いていないため。job で Volume にデータを入れてから、別の Workload でその Volume を使える。
+
+### パイプライン
+
+job を順番に実行する 1 回分。定義は PaaS が持ち、実行基盤は渡された step を実行するだけで、定義を保存しない。
+
+| 項目 | 内容 |
+|---|---|
+| `name` | Tenant の中で一意。step の Workload の name は「パイプラインの name - step の name」(63 文字まで) |
+| `steps` | 実行順の `{name, spec}`。spec は job の Spec。20 個まで |
+| `timeout_seconds` | 作成からの全体の制限時間。既定 1 時間 |
+| `workspace` | `{size_gib, path}`。省ける。専有の Volume を作り、全部の step にマウントして、終わったら消す |
+| `status` | `running` / `succeeded` / `failed` / `deleting`。`failed` の `reason` は `step_failed` か `timeout` |
+
+- step は `job` の Workload で、作成時に全部作る。並列と依存の指定は無く、一覧の順に 1 つずつ実行する。順番待ちは `pending`、前の失敗か全体の時間切れで実行しないものは `skipped`。
+- 順番待ちの step には、Job が無い。60 秒の `create_failed` も job の `timeout_seconds` も、始めてから数える。
+- 全体の制限時間を超えると、動いている step は `failed`(`job_timeout`)、残りは `skipped`。
+- 秘密の値は step の Spec の中だけに持つ。パイプライン全体に渡す値は無い。
+- step は単独で削除できない(409 `pipeline_step`)。パイプラインを削除すると、実行中なら中止して、step と workspace を消す。終わったパイプラインは、PaaS が削除するまで残る。
+- パイプラインの API は PaaS の鍵だけ。step も Workload の数の上限に数える(終わったものは数えない)。workspace は Volume の容量の上限に数える。
+- 専有の Volume は、同じパイプラインの step どうしなら、まとめて指せる(同時には動かないため)。workspace は、ほかの Workload から指せない。
+- 次の step は、前の step の成功を記録したら始める(終わった Pod が消えるのは待たない)。終わった Pod の Volume は Kubernetes が外すが、次の Pod が別のノードに置かれると、付け替えの間だけ起動を待つことがある。
 
 ### Instance
 
