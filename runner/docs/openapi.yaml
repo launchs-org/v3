@@ -1529,6 +1529,12 @@ components:
           type: integer
           nullable: true
           description: "`job` だけ。終わるまで null"
+        output:
+          type: string
+          nullable: true
+          description: |
+            `job` だけ。コンテナが終わるときに `/dev/termination-log` に書いた文字列(4 KiB まで)。中身は解釈しない。
+            終了コードと同じ、最後に終わった Instance のもの。何も書いていないとき、時間切れのときは null。秘密の値を書かないこと
         finished_at:
           type: string
           format: date-time

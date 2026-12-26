@@ -180,6 +180,7 @@ type workloadResponse struct {
 	ReadyCount          int              `json:"ready_count"`
 	InternalAddress     *string          `json:"internal_address"`
 	ExitCode            *int             `json:"exit_code"`
+	Output              *string          `json:"output"`
 	FinishedAt          *string          `json:"finished_at"`
 	CreatedAt           string           `json:"created_at"`
 }
@@ -200,6 +201,6 @@ func newWorkloadResponse(workload model.Workload, domain rule.ClusterDomain) wor
 		Count: workload.Count(), SpecVersion: workload.SpecVersion(), ObservedSpecVersion: workload.ObservedSpecVersion(),
 		RestartGeneration: workload.RestartGeneration(), Status: string(workload.Status()), Reasons: reasons,
 		ReadyCount: workload.ReadyCount(), InternalAddress: workload.InternalAddress(domain),
-		ExitCode: workload.ExitCode(), FinishedAt: finishedAt, CreatedAt: workload.CreatedAt().UTC().Format(time.RFC3339Nano),
+		ExitCode: workload.ExitCode(), Output: workload.Output(), FinishedAt: finishedAt, CreatedAt: workload.CreatedAt().UTC().Format(time.RFC3339Nano),
 	}
 }

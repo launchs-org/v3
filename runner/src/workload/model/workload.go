@@ -85,6 +85,7 @@ type WorkloadRecord struct {
 	// ObservedGeneration は、watcher が Status を判断したときに見た Generation。Status と一緒に書かれる。
 	ObservedGeneration *int64
 	ExitCode           *int
+	Output             *string
 	FinishedAt         *time.Time
 
 	// 次の2つは、他の表から読んで補う値(Workload の行にある列ではない)
@@ -167,6 +168,9 @@ func (workload Workload) ReadyCount() int {
 
 // ExitCode は、job の終了コードを返す。終わるまで nil。
 func (workload Workload) ExitCode() *int { return workload.record.ExitCode }
+
+// Output は、job のコンテナが終了メッセージに書いた文字列を返す。無ければ nil。
+func (workload Workload) Output() *string { return workload.record.Output }
 
 // FinishedAt は、job が終わった時刻を返す。終わるまで nil。
 func (workload Workload) FinishedAt() *time.Time { return workload.record.FinishedAt }
