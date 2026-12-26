@@ -78,6 +78,7 @@ Tenant 以外のリソースは、どれか1つの Tenant に属する。Tenant 
 - 同じ Tenant の中の通信だけを許可する。他の namespace からの通信は NetworkPolicy で塞ぐ。
 - 例外として、Ingress コントローラーの namespace からの通信は許可する。塞ぐと Route が使えなくなるため。この namespace は環境変数で指定する。
 - Tenant から出ていく通信は、インターネット、クラスタの DNS、自分の Tenant だけを許可する。
+  - 運用者は、環境変数 `EGRESS_ALLOWED_DESTINATIONS`(`namespace:port`)で、クラスタ内の宛先を足せる(クラスタ内に置いたレジストリに job から push するためなど)。すべての Tenant に効くので、認証のある宛先だけを足す。宛先の側の NetworkPolicy も、Tenant からの受け取りを許す必要がある。
   - クラスタ内のアドレスの範囲(Pod と Service の CIDR、ノード)とクラウドのメタデータ(`169.254.169.254`)は塞ぐ。塞がないと、kube-system、longhorn-system、実行基盤自身、Kubernetes の API サーバーに届いてしまうため。
   - 塞ぐアドレスの範囲は環境変数 `EGRESS_BLOCKED_CIDRS`(カンマ区切り)で指定し、必須にする(無ければ reconciler は起動しない)。クラスタごとに値が違うので、既定値に頼って穴が開くのを防ぐため。メタデータ(`169.254.169.254/32`)は指定が無くても常に塞ぐ。
   - 検証用の k3s では、Pod の CIDR(`10.42.0.0/16`)、Service の CIDR(`10.43.0.0/16`)、Docker のネットワーク(compose で範囲を固定する)を渡す。
