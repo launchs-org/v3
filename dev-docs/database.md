@@ -1,6 +1,6 @@
 # DB の設計
 
-最終更新: 2026-12-25 17:27 JST
+最終更新: 2026-12-27 01:37 JST
 
 実行基盤の PostgreSQL のテーブル。設計は `dev-docs/concepts.md`、API は `runner/docs/openapi.yaml` にある。2026-12-19 時点の設計で、今のコード(`deployments` テーブル)はまだこの形になっていない。
 
@@ -118,7 +118,7 @@ DB とクラスタの取り違えを防ぐための、1行だけのテーブル�
 | `ports` | `jsonb` | runner | `[{name, port, protocol}]` |
 | `cpu_millis` / `memory_mib` / `ephemeral_storage_mib` | `integer` | runner | 既定値を入れて保存する |
 | `stop_grace_seconds` | `integer` | runner | |
-| `image_pull_auth` | `jsonb` | runner | `{username, ciphertext, key_id}`。password を暗号化する。実装は後 |
+| `image_pull_auth` | `jsonb` | runner | `{username, ciphertext, key_id}`。password を暗号化する(暗号文は、版と username に結び付ける)。指定が無ければ NULL |
 | `health_check` | `jsonb` | runner | |
 | `api_permissions` | `jsonb` | runner | `[{action, workload}]` |
 | `profile` | `text` | runner | `job` だけ。`rootless_build`。指定が無ければ NULL |

@@ -37,8 +37,6 @@ const (
 var ErrSpecTooLarge = errors.New("env と files の合計が 1MiB を超えています")
 
 // SpecInput は、API で受け取った Spec。省かれた項目は、nil か空。
-// まだ使えない項目(image_pull_auth)は、中身を持たず、送られたかだけを持つ。
-// 黙って捨てると、PaaS が効いていると思い込むので、受け取った上で断る。
 type SpecInput struct {
 	Image                string
 	Command              []string
@@ -55,7 +53,7 @@ type SpecInput struct {
 	Mounts               []MountInput
 	APIPermissions       []auth.PermissionInput
 	Profile              string
-	ImagePullAuthGiven   bool // 後で作る項目
+	ImagePullAuth        *ImagePullAuthInput // null と省略は nil
 }
 
 // Spec は、何を動かすかの1つの版。作ったら変えない。
@@ -78,6 +76,7 @@ type Spec struct {
 	timeoutSeconds       *int // job だけ
 	permissions          []auth.Permission
 	profile              sharedmodel.Profile
+	pullAuth             *rule.RegistryAuth // 非公開のレジストリの認証情報。指定が無ければ nil
 	createdAt            time.Time
 }
 
@@ -114,6 +113,7 @@ func newSpec(list *problemList, prefix string, input SpecInput, limits rule.Limi
 	spec.mounts = newMounts(list, fieldPath(prefix, "mounts"), input.Mounts, spec.files)
 	spec.permissions = auth.NewPermissions(&list.Problems, fieldPath(prefix, "api_permissions"), input.APIPermissions)
 	spec.profile = newProfile(list, fieldPath(prefix, "profile"), input.Profile, kind)
+	spec.pullAuth = newPullAuth(list, fieldPath(prefix, "image_pull_auth"), input.ImagePullAuth)
 	checkCommand(list, prefix, input)
 	spec.stopGraceSeconds = pickSeconds(list, fieldPath(prefix, "stop_grace_seconds"), input.StopGraceSeconds,
 		secondsRange{fallback: DefaultStopGraceSeconds, minimum: 0, maximum: maxStopGraceSeconds})
@@ -122,7 +122,6 @@ func newSpec(list *problemList, prefix string, input SpecInput, limits rule.Limi
 	} else {
 		spec.addLongRunningFields(list, prefix, input, limits)
 	}
-	checkUnsupported(list, prefix, input)
 	if spec.contentBytes() > maxContentBytes {
 		list.tooLarge = true
 	}
@@ -210,13 +209,6 @@ func pickSeconds(list *problemList, field string, given *int, allowed secondsRan
 		return min(allowed.fallback, allowed.maximum)
 	}
 	return *given
-}
-
-// checkUnsupported は、まだ使えない項目が送られたら断る。
-func checkUnsupported(list *problemList, prefix string, input SpecInput) {
-	if input.ImagePullAuthGiven {
-		list.Add(fieldPath(prefix, "image_pull_auth"), "この項目はまだ使えません")
-	}
 }
 
 // contentBytes は、env の value と files の content の、UTF-8 のバイト数の合計を返す(秘密の値も暗号化する前の大きさで数える)。

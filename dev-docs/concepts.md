@@ -1,6 +1,6 @@
 # 概念と用語
 
-最終更新: 2026-12-25 17:27 JST
+最終更新: 2026-12-27 01:37 JST
 
 launchs で目指す形と、そこで使う言葉をまとめる。2026-12-19 時点の設計で、今のコードはまだこの形になっていない(末尾の「今のコードとの差」を参照)。
 
@@ -121,7 +121,7 @@ Tenant 以外のリソースは、どれか1つの Tenant に属する。Tenant 
 | `ports` | `[{name, port, protocol}]`。protocol は `http` / `tcp` / `udp` |
 | `resources` | CPU、メモリ、一時的なディスク(`cpu_millis`、`memory_mib`、`ephemeral_storage_mib`)。既定は CPU 0.25、メモリ 256Mi、一時的なディスク 1Gi。上限は「指定できる値の上限」の節 |
 | `stop_grace_seconds` | 止めるときに、処理中の仕事を終えるまで待つ秒数。既定 30 秒、最大 300 秒 |
-| `image_pull_auth` | 非公開レジストリの認証情報 `{username, password}`。秘密の値と同じく読み出せない。実装は後 |
+| `image_pull_auth` | 非公開レジストリの認証情報 `{username, password}`。秘密の値と同じく読み出せない。digest への固定と、ノードがイメージを取るときに使う。指定した版の Pod は毎回取り直す(`imagePullPolicy: Always`。ノードに残ったイメージを、鍵の無い Pod に使わせないため)。`username` は 1024 バイトまで(`:` と制御文字は不可)、`password` は 16 KiB まで |
 | `health_check` | `readiness` と `liveness`。Kubernetes(kubelet)が実行し、watcher が結果を読む |
 | `mounts` | `[{volume, path, read_only}]`。volume は Volume の name で指す |
 | `api_permissions` | この Workload が実行基盤の API でできること(例: 同じ Tenant の Workload `api` の台数を変える)。「実行基盤の API の認証」の節を参照 |
@@ -133,7 +133,7 @@ Tenant 以外のリソースは、どれか1つの Tenant に属する。Tenant 
 
 - 中身(イメージ、env、files)を変えるときは、新しい版を作って `spec_version` を切り替える。Kubernetes ではローリング更新になる。
 - 新しい版を作るのは、中身が今の版と違うときだけにする。同じ中身を送られたら、版を作らずに今の版を返す。PaaS が要求を送り直しても、意図しない再起動が起きないようにするため。
-  - 比べるのは、イメージを digest に固定した後の中身。env、files、ports、mounts、api_permissions の並び順は比べない(command と args は比べる)。
+  - 比べるのは、イメージを digest に固定した後の中身(`image_pull_auth` を含む)。env、files、ports、mounts、api_permissions の並び順は比べない(command と args は比べる)。
   - 秘密の値は暗号化すると毎回違う値になるので、今の版を復号して、暗号化する前の値で比べる。
 - 中身を変えずに入れ替えたい(再起動したい)ときは、`POST /workloads/{id}/restart` を使う。版の履歴を、中身の変更だけにしておくため。ローリング更新で順に入れ替える(`kubectl rollout restart` と同じ仕組みで、Pod のひな形の注釈に `restart_generation` を書く)。
 - 台数だけを変えるときは Workload の `count` を変える。Spec は作らない。

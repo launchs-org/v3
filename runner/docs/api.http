@@ -195,7 +195,7 @@ Content-Type: application/json
 
 { "name": "web", "type": "long_running", "count": 1, "spec": { "image": "nginx:1.27-alpine" } }
 
-### 誤りは、項目の場所つきでまとめて 400(invalid_request)。まだ使えない項目も 400
+### 誤りは、項目の場所つきでまとめて 400(invalid_request)
 POST {{baseUrl}}/api/v1/tenants/{{tenantId}}/workloads
 Authorization: Bearer {{paasApiKey}}
 Content-Type: application/json
@@ -323,5 +323,18 @@ Content-Type: application/json
     "image": "busybox:1.37",
     "command": ["sh", "-c", "unshare -U -r true"],
     "profile": "rootless_build"
+  }
+}
+
+### 非公開のレジストリのイメージで Workload を作る(password は応答に出ない)
+POST {{baseUrl}}/api/v1/tenants/{{tenantId}}/workloads
+Authorization: Bearer {{paasApiKey}}
+Content-Type: application/json
+
+{
+  "name": "private-app", "type": "long_running", "count": 1,
+  "spec": {
+    "image": "registry.example.com/team/app:1.0",
+    "image_pull_auth": { "username": "puller", "password": "{{registryPassword}}" }
   }
 }
