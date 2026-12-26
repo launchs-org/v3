@@ -196,6 +196,13 @@ runner は、機能ごとのパッケージ(`runner/src/<機能>/<層>`)に分�
 - reconciler の Step `job`: Job を `suspend: true` で作る → その UID を持ち主に ConfigMap と Secret を作る → `workloads.job_started_at` を書く → `suspend: false`。Job の Pod のひな形は後から変えられないので、設定の名前は UID ではなく Spec の指紋で決める。`job_started_at` があるのに Job が無ければ作り直さない。`finished_at` から 30 秒たったら Job を消す。
 - watcher の Step `job`: Job の条件 `Complete` と `Failed` で結果を記録する。`InvalidImageName` と `CreateContainerConfigError` は条件を待たずに `failed`。始めた後で Job が無ければ `failed`。記録した行は変えない。
 
+## パイプライン(段階 15)
+
+- Workload の機能の中にある(Spec、mounts の確認、行の作成を使うため)。runner は Tenant → Volume の順にロックして、`pipelines`、workspace の `volumes`(`ws-` + ID)、全部の step の `workloads` と `specs` を 1 つのトランザクションで作る。
+- reconciler の Step `job`: 順番が来た step(前が全部 `succeeded`、制限時間の前)だけ Job を作る。始めた記録を書く `UPDATE` でも同じ条件を確かめる。Job の `activeDeadlineSeconds` は、step の `timeout_seconds` と全体の残り時間の短い方(全体の制限時間で Kubernetes が止める)。指紋や Pod のひな形は変えない。
+- watcher の Step `pipeline`(`job` の後。DB だけを読む): 前が成功でなければ後ろを `skipped`、時間切れなら始めていない step を `skipped`。始めた step は Job の結果(JobStep)を優先し、6 分たっても終わらないときだけ `failed`。step が全部終わったのを読んだ回に、パイプラインの `status` を書く。`pending` は DB に書かず、`status` が NULL の step を runner がそう返す。
+- workspace の片付けは、`pipelines.finished_at` から判断する(reconciler が PVC を消し、watcher が行を消す)。削除の受け付けと違い、DB の列を書き足さない。
+
 ## Volume(段階 5)
 
 - runner は `volumes` を DB に書く。容量の合計は Tenant を `FOR UPDATE` でロックして確かめる(削除中も数える)。

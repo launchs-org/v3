@@ -339,3 +339,33 @@ Content-Type: application/json
     "image_pull_auth": { "username": "puller", "password": "{{registryPassword}}" }
   }
 }
+
+### パイプラインを作る(202。step は順に実行され、workspace でファイルを渡せる)
+# @name createPipeline
+POST {{baseUrl}}/api/v1/tenants/{{tenantId}}/pipelines
+Authorization: Bearer {{paasApiKey}}
+Content-Type: application/json
+
+{
+  "name": "ci", "timeout_seconds": 600,
+  "workspace": { "size_gib": 1, "path": "/work" },
+  "steps": [
+    { "name": "build", "spec": { "image": "busybox:1.37", "command": ["sh", "-c", "echo hello > /work/out"] } },
+    { "name": "report", "spec": { "image": "busybox:1.37", "command": ["sh", "-c", "cat /work/out > /dev/termination-log"] } }
+  ]
+}
+
+# 作ったパイプラインの ID(下の createPipeline を送った後で使える)
+@pipelineId = {{createPipeline.response.body.id}}
+
+### パイプラインを取得する(running → succeeded / failed)
+GET {{baseUrl}}/api/v1/pipelines/{{pipelineId}}
+Authorization: Bearer {{paasApiKey}}
+
+### Tenant の中のパイプラインの一覧
+GET {{baseUrl}}/api/v1/tenants/{{tenantId}}/pipelines
+Authorization: Bearer {{paasApiKey}}
+
+### パイプラインを削除する(202。実行中なら中止する)
+DELETE {{baseUrl}}/api/v1/pipelines/{{pipelineId}}
+Authorization: Bearer {{paasApiKey}}
