@@ -2,7 +2,7 @@
 
 # watcher のコード
 
-最終更新: 2026-12-25 16:40 JST
+最終更新: 2026-12-27 01:37 JST
 
 [← コードの索引](README.md)
 
@@ -609,6 +609,7 @@ Workload(job を含む) の機能が使う Kubernetes の操作を持つ
 | 名前 | 種類 | 何をするか |
 |---|---|---|
 | `podObservation` | 関数 | Pod から、版、再起動の回数、準備の時刻、問題を取り出す |
+| `containerMessage` | 関数 | コンテナが自分で書いた終了メッセージを返す |
 | `containerProblems` | 関数 | コンテナの今の待ち(waiting)と、今と前回の終了(terminated)から、問題を取り出す |
 | `waitingCode` | 関数 | コンテナが待っている理由(Kubernetes の言葉)を、実行基盤の理由の code にする |
 
@@ -640,7 +641,16 @@ Workload(job を含む) の値と、状態の判断を持つ
 | `JobState.finish` | メソッド | 終わった状態にする |
 | `JobObservation.problemCodes` | メソッド | Instance に見つかった理由を集める |
 | `JobObservation.lastExitCode` | メソッド | 最後に終わった Instance の終了コードを返す |
+| `JobObservation.lastOutput` | メソッド | 終了コードが wanted に合う Instance のうち、最後に終わったものの終了メッセージを返す |
+| `anyExitCode` | 関数 | どの終了コードも選ぶ |
+| `JobObservation.lastExited` | メソッド | 終了コードが wanted に合う Instance のうち、最後に終わったものを返す |
 | `Job.Matches` | メソッド | DB にある状態が、判断した状態と同じかを返す |
+
+### [job_output.go](../../../watcher/src/workload/model/job_output.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `jobOutput` | 関数 | コンテナが書いた終了メッセージを、DB に保存できる形にする |
 
 ### [judge.go](../../../watcher/src/workload/model/judge.go)
 

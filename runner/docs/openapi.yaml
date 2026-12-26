@@ -240,7 +240,7 @@ paths:
           `retries`(既定 3)回までやり直し、`timeout_seconds`(既定 3600。やり直し全部の合計)を超えたら止める。
           終わると `status` が `succeeded` か `failed` になり、`exit_code` と `finished_at` が入る。30 秒後に Instance を消す(ログは残る)。
 
-        **まだ使えない項目**: `spec.image_pull_auth`。黙って捨てずに、400(`invalid_request`、`details` に項目名)で「まだ使えません」と返す。空の配列は通す。
+        `spec.image_pull_auth` があれば、タグを digest に固定する問い合わせに使う。認証の誤り(401、403)は `image_not_found`。
         `spec.retries` と `spec.timeout_seconds` は、`long_running` では常に 400。
 
         断る主な場合:
@@ -491,6 +491,7 @@ paths:
         同じ中身なら版を作らず、何も書かずに、今の Workload を 202 で返す(`generation` も `updated_at` も変わらず、再起動も起きない)。
         比べるのは、今の版(1つ前の版ではない)と、イメージを digest に固定し、秘密の値を復号した後の中身。
         env、files、ports の並び順は比べない(command と args は順番も比べる)。省いた項目と既定値を明示した項目は同じ。
+        `image_pull_auth` は、有無、username、password を比べる。
         `secret` の印だけが違う中身は、違う中身。タグの書き方だけが違い、digest が同じなら、同じ中身。
         今の版の秘密の値を復号できないとき(暗号化の鍵を失ったときなど)は、違う中身とみなして新しい版を作る(デプロイし直して復旧できるように)。
         タグの最新を取り込みたいときは、同じ Spec を送り直す(digest が変わっていれば新しい版になる)。
@@ -1580,8 +1581,7 @@ components:
         何を動かすか。他のものを参照せず、中身をすべて持つ。env と files は合わせて 1MiB まで。
         `long_running` だけの項目と `job` だけの項目を、違う種類で送ると 400。
 
-        **まだ使えない項目**(送ると 400、`details` に項目名。空の配列は通す): `mounts`(段階 5)、
-        `image_pull_auth`(後)。`retries` と `timeout_seconds` は `job`(段階 4)だけの項目で、`long_running` では常に 400。
+        `retries` と `timeout_seconds` は `job` だけの項目で、`long_running` では常に 400。
 
         NUL 文字は、command、args、env、files、image のどこでも 400。command と args は合わせて 64KiB まで。
         command と args に書いた `$` は、そのままコンテナに渡る(`$(NAME)` が環境変数に置き換わることはない)。
@@ -1625,13 +1625,21 @@ components:
         image_pull_auth:
           type: object
           additionalProperties: false
-          description: 非公開レジストリの認証情報。応答では返さない。**実装は後**(今は送ると 400)
+          description: |
+            非公開レジストリの認証情報。`job` と `long_running` の両方で使える。応答では返さない。
+            名前から http と判断されるレジストリ(localhost、内部のアドレス)には、平文で送る。
+            イメージの digest への固定と、ノードがイメージを取るときに使う。指定した版の Pod は、毎回イメージを取り直す(`imagePullPolicy: Always`)
           required: [username, password]
           properties:
             username:
               type: string
+              description: "`:` と制御文字は使えない"
+              minLength: 1
+              maxLength: 1024
             password:
               type: string
+              description: 16 KiB まで(バイト数)。JWT などのトークンも入る。暗号化して保存する
+              minLength: 1
               writeOnly: true
         health_check:
           $ref: "#/components/schemas/HealthCheck"

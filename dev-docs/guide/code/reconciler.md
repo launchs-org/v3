@@ -2,7 +2,7 @@
 
 # reconciler のコード
 
-最終更新: 2026-12-24 21:59 JST
+最終更新: 2026-12-27 01:37 JST
 
 [← コードの索引](README.md)
 
@@ -478,6 +478,22 @@ Workload(job、鍵、古い版の片付けを含む) のための Kubernetes の
 | `checkJobOwner` | 関数 | Job がこの Workload のもので、消している途中でないことを確かめる |
 | `Client.DeleteJob` | メソッド | Job を Foreground で消す |
 
+### [job_profile.go](../../../reconciler/src/workload/cluster/job_profile.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `applyProfile` | 関数 | profile に応じて Pod の権限を緩める |
+
+### [pull_secret.go](../../../reconciler/src/workload/cluster/pull_secret.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `pullSecretName` | 関数 | 版ごとのイメージの認証の Secret の名前 |
+| `registryAuthKey` | 関数 | digest に固定したイメージ(host/repository@digest)のレジストリを、dockerconfigjson のキーにする |
+| `dockerAuthEntry` | 構造体 | dockerconfigjson の、1つのレジストリの認証情報 |
+| `pullSecretManifest` | 関数 | 今の版のイメージの認証の Secret を組み立てる |
+| `addImagePullAuth` | 関数 | image_pull_auth のある版の Pod に、認証の Secret を指定する |
+
 ### [workload.go](../../../reconciler/src/workload/cluster/workload.go)
 
 | 名前 | 種類 | 何をするか |
@@ -561,7 +577,7 @@ Workload(job、鍵、古い版の片付けを含む) のための Kubernetes の
 | 名前 | 種類 | 何をするか |
 |---|---|---|
 | `Client.DeleteOldVersion` | メソッド | 古い版の ConfigMap と Secret か、使えなくなった鍵の Secret を消す |
-| `Client.deleteConfigNamed` | メソッド | 同じ名前の ConfigMap と Secret を消す |
+| `Client.deleteConfigNamed` | メソッド | 版の ConfigMap と Secret(イメージの認証のものも)を消す |
 | `Client.deleteSecret` | メソッド | Secret を消す |
 
 ### [workload_outdated.go](../../../reconciler/src/workload/cluster/workload_outdated.go)
@@ -676,6 +692,7 @@ Workload(job、鍵、古い版の片付けを含む) の、反映するべき値
 | `FileItem` | 構造体 | 反映するファイル |
 | `Port` | 構造体 | 反映するポート |
 | `Spec` | 構造体 | 反映する Spec(秘密の値は復号済み) |
+| `PullAuth` | 構造体 | イメージを取る認証情報 |
 | `Workload` | 構造体 | Kubernetes に反映するべき Workload の姿(秘密の値は復号済み) |
 | `Workload.UsesDedicatedVolume` | メソッド | 専有の Volume をマウントしているかを返す |
 | `Workload.Namespace` | メソッド | Workload がある namespace 名を返す |
@@ -742,6 +759,7 @@ Workload(job、鍵、古い版の片付けを含む) について reconciler が
 | `workloadView.record` | メソッド | 読んだ行を model の値にする |
 | `workloadView.hasTypeColumns` | メソッド | 種類ごとの必須の列があるかを返す |
 | `intValue` | 関数 | NULL を 0 にする |
+| `profileValue` | 関数 | NULL(指定なし)を空の値にする |
 
 ## reconciler/src/workload/service
 

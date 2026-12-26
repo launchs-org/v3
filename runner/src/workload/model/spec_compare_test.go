@@ -236,6 +236,7 @@ func TestSpec_EveryFieldIsCompared(test *testing.T) {
 		"api_permissions": {func(spec *Spec) {
 			spec.permissions = auth.RestorePermissions([]sharedmodel.PermissionRecord{{Action: "workload.read", Workload: "*"}})
 		}, false},
+		"pullAuth":  {func(spec *Spec) { spec.pullAuth = &rule.RegistryAuth{Username: "other"} }, false},
 		"mounts":    {func(spec *Spec) { spec.mounts = []Mount{{volume: "data", path: "/data"}} }, false},
 		"ports":     {func(spec *Spec) { spec.ports = spec.ports[:1] }, false},
 		"resources": {func(spec *Spec) { spec.resources.CPUMillis++ }, false},

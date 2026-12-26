@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/launchs-org/runner/base/rule"
@@ -86,26 +85,38 @@ func (body *probeRequest) input() *model.ProbeInput {
 	}
 }
 
+// imagePullAuthRequest は、要求の image_pull_auth。password は秘密の型で受ける。
+type imagePullAuthRequest struct {
+	Username string        `json:"username"`
+	Password *secret.Value `json:"password"`
+}
+
+// input は、要求の認証情報を model の入力にする。無ければ nil。
+func (body *imagePullAuthRequest) input() *model.ImagePullAuthInput {
+	if body == nil {
+		return nil
+	}
+	return &model.ImagePullAuthInput{Username: body.Username, Password: body.Password}
+}
+
 // specRequest は、要求の Spec。
-// まだ使えない項目(image_pull_auth)は、中身を読まずに受け取り、model が 400 にする。
-// 知らない項目として断ると「そんな項目は無い」になり、まだ使えないことが伝わらないため。
 type specRequest struct {
-	Image                string              `json:"image"`
-	Command              []string            `json:"command"`
-	Args                 []string            `json:"args"`
-	Env                  []envRequest        `json:"env"`
-	Files                []fileRequest       `json:"files"`
-	Ports                []portBody          `json:"ports"`
-	Resources            *resourcesRequest   `json:"resources"`
-	StopGraceSeconds     *int                `json:"stop_grace_seconds"`
-	DeployTimeoutSeconds *int                `json:"deploy_timeout_seconds"`
-	Retries              *int                `json:"retries"`
-	TimeoutSeconds       *int                `json:"timeout_seconds"`
-	Profile              string              `json:"profile"`
-	ImagePullAuth        *json.RawMessage    `json:"image_pull_auth"`
-	HealthCheck          *healthCheckRequest `json:"health_check"`
-	Mounts               []mountBody         `json:"mounts"`
-	APIPermissions       []permissionBody    `json:"api_permissions"`
+	Image                string                `json:"image"`
+	Command              []string              `json:"command"`
+	Args                 []string              `json:"args"`
+	Env                  []envRequest          `json:"env"`
+	Files                []fileRequest         `json:"files"`
+	Ports                []portBody            `json:"ports"`
+	Resources            *resourcesRequest     `json:"resources"`
+	StopGraceSeconds     *int                  `json:"stop_grace_seconds"`
+	DeployTimeoutSeconds *int                  `json:"deploy_timeout_seconds"`
+	Retries              *int                  `json:"retries"`
+	TimeoutSeconds       *int                  `json:"timeout_seconds"`
+	Profile              string                `json:"profile"`
+	ImagePullAuth        *imagePullAuthRequest `json:"image_pull_auth"`
+	HealthCheck          *healthCheckRequest   `json:"health_check"`
+	Mounts               []mountBody           `json:"mounts"`
+	APIPermissions       []permissionBody      `json:"api_permissions"`
 }
 
 // permissionBody は、api_permissions の1項目。要求と応答で同じ形。
@@ -120,7 +131,7 @@ func (body specRequest) input() model.SpecInput {
 		Image: body.Image, Command: body.Command, Args: body.Args,
 		StopGraceSeconds: body.StopGraceSeconds, DeployTimeoutSeconds: body.DeployTimeoutSeconds,
 		Retries: body.Retries, TimeoutSeconds: body.TimeoutSeconds,
-		HealthCheck: body.HealthCheck.input(), ImagePullAuthGiven: body.ImagePullAuth != nil,
+		HealthCheck: body.HealthCheck.input(), ImagePullAuth: body.ImagePullAuth.input(),
 		Profile: body.Profile,
 	}
 	if body.Resources != nil {

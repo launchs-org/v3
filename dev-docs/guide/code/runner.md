@@ -2,7 +2,7 @@
 
 # runner のコード
 
-最終更新: 2026-12-25 17:39 JST
+最終更新: 2026-12-27 01:37 JST
 
 [← コードの索引](README.md)
 
@@ -296,6 +296,7 @@ API を呼んだのが誰で、何をしてよいか(呼び出し元と権限)�
 | `ImageRef.String` | メソッド | 文字列を返す |
 | `ImageDigest` | 型 | レジストリに問い合わせて固定した、digest 付きのイメージ(repo@sha256:...) |
 | `ImageDigest.String` | メソッド | 文字列を返す |
+| `RegistryAuth` | 構造体 | 非公開のレジストリからイメージを取る認証情報(Spec の image_pull_auth) |
 
 ### [input.go](../../../runner/src/base/rule/input.go)
 
@@ -697,6 +698,9 @@ logger が書いた logs テーブルを読む
 | `Client` | 構造体 | レジストリに問い合わせて、イメージを digest に固定する |
 | `NewClient` | 関数 | Client を作る |
 | `Client.Resolve` | メソッド | イメージを digest に固定した形(docker.io/library/nginx@sha256:...)にして返す |
+| `Client.authOptions` | メソッド | 認証情報を使う問い合わせの設定を返す |
+| `httpsOnlyAuth` | 構造体 | Authorization の付いた要求を、https でしか送らない通信路 |
+| `httpsOnlyAuth.RoundTrip` | メソッド | 認証の付いた平文の要求を断り、それ以外を inner に渡す |
 | `parseReference` | 関数 | イメージの書き方を、2つの読み方で確かめる |
 | `pinned` | 関数 | レジストリの名前とリポジトリの名前に digest を付けた形にする |
 | `classify` | 関数 | レジストリの失敗を、API で区別するエラーにする |
@@ -1227,6 +1231,8 @@ Workload、Spec、Instance の API の入出力を担当する
 | `healthCheckRequest` | 構造体 | 要求のヘルスチェック |
 | `healthCheckRequest.input` | メソッド | 要求のヘルスチェックを model の入力にする |
 | `probeRequest.input` | メソッド | 要求の確認を model の入力にする |
+| `imagePullAuthRequest` | 構造体 | 要求の image_pull_auth |
+| `imagePullAuthRequest.input` | メソッド | 要求の認証情報を model の入力にする |
 | `specRequest` | 構造体 | 要求の Spec |
 | `permissionBody` | 構造体 | api_permissions の1項目 |
 | `specRequest.input` | メソッド | 要求の Spec を model の入力にする |
@@ -1384,6 +1390,16 @@ Workload(Spec、Instance を含む)の値と規則を持つ
 | `newPorts` | 関数 | ポートの一覧を確かめて作る |
 | `newPort` | 関数 | 1つのポートを確かめる |
 
+### [pull_auth.go](../../../runner/src/workload/model/pull_auth.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `ImagePullAuthInput` | 構造体 | API で受け取った image_pull_auth |
+| `newPullAuth` | 関数 | image_pull_auth を確かめて作る |
+| `Spec.PullAuth` | メソッド | イメージを取る認証情報を返す |
+| `pullAuthSlot` | 関数 | image_pull_auth の password の暗号文を置く場所 |
+| `samePullAuth` | 関数 | 認証情報が同じかを返す |
+
 ### [resources.go](../../../runner/src/workload/model/resources.go)
 
 | 名前 | 種類 | 何をするか |
@@ -1413,7 +1429,6 @@ Workload(Spec、Instance を含む)の値と規則を持つ
 | `checkCommand` | 関数 | command と args と、ヘルスチェックの command の確認に、NUL が無いことと、個数と合計の大きさを確かめる |
 | `secondsRange` | 構造体 | 秒数の既定値と、許す範囲 |
 | `pickSeconds` | 関数 | 秒数(や回数)を確かめる |
-| `checkUnsupported` | 関数 | まだ使えない項目が送られたら断る |
 | `Spec.contentBytes` | メソッド | env の value と files の content の、UTF-8 のバイト数の合計を返す(秘密の値も暗号化する前の大きさで数える) |
 | `Spec.Publish` | メソッド | 版とイメージの digest を決めた Spec を返す |
 | `Spec.Version` | メソッド | 版を返す |
@@ -1452,6 +1467,13 @@ Workload(Spec、Instance を含む)の値と規則を持つ
 | `Spec.addJobFields` | メソッド | job だけの項目を確かめて入れ、long_running の項目が送られていたら断る |
 | `Spec.Retries` | メソッド | job がやり直す回数を返す |
 | `Spec.TimeoutSeconds` | メソッド | job の実行時間の上限を返す |
+
+### [spec_profile.go](../../../runner/src/workload/model/spec_profile.go)
+
+| 名前 | 種類 | 何をするか |
+|---|---|---|
+| `newProfile` | 関数 | profile を確かめる |
+| `Spec.Profile` | メソッド | Pod の権限の組を返す |
 
 ### [spec_record.go](../../../runner/src/workload/model/spec_record.go)
 
@@ -1505,6 +1527,7 @@ Workload(Spec、Instance を含む)の値と規則を持つ
 | `Workload.Reasons` | メソッド | 状態の理由の一覧を返す |
 | `Workload.ReadyCount` | メソッド | 動いている数を返す |
 | `Workload.ExitCode` | メソッド | job の終了コードを返す |
+| `Workload.Output` | メソッド | job のコンテナが終了メッセージに書いた文字列を返す |
 | `Workload.FinishedAt` | メソッド | job が終わった時刻を返す |
 | `Workload.CreatedAt` | メソッド | 作った時刻を返す |
 | `Workload.awaitingObservation` | メソッド | watcher が status を書いた後で、あるべき状態が変わり、まだ見直していないかを返す |

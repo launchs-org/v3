@@ -23,7 +23,7 @@ PaaS が `job` で rootless の BuildKit を動かし、作ったイメージを
 | ノードの準備(提案) | `launchs-system` の DaemonSet がプロファイルを置き、`user.max_user_namespaces` を設定する。入れるかどうかは選べ、手順も書く |
 | ビルドの結果(提案) | コンテナが `/dev/termination-log` に書いた文字列を、応答の `output` で返す(上限 4 KiB、中身は解釈しない)。PaaS は digest を書く |
 | 非公開のイメージの pull(提案) | `concepts.md` の `image_pull_auth`(実装は後、となっている)を作る |
-| 認証が要るイメージの pull(提案) | `image_pull_auth` を使う Pod は `imagePullPolicy: Always`。ノードに残ったイメージを、鍵の無い Pod に使わせないため |
+| 認証が要るイメージの pull(提案) | `image_pull_auth` を使う Pod は `imagePullPolicy: Always`。取り直すたびに鍵を確かめるため。鍵の無い Pod から守るのは Kubernetes 1.35 以降の機能(レビューで判明) |
 | job からレジストリへの通信(提案) | Tenant はクラスタ内に出られないので、運用者が環境変数で許可する宛先(namespace とポート)を足せるようにする |
 
 ## 確かめたこと(2026-12-27、検証用の Talos。終わった後に元へ戻した)
