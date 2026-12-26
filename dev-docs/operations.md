@@ -28,6 +28,9 @@ NetworkPolicy だけでは、利用者のコンテナを閉じ込めきれない
 特権の DaemonSet を置きたくない場合は、同じ 2 つをノードの設定で行う。準備が無いと、`rootless_build` の job だけが動かない。コンテナが作られないまま(`CreateContainerError`、`cannot load seccomp profile`)、`timeout_seconds` を超えてから `failed` になる。
 DaemonSet を消しても、ノードのファイルと値は残る。
 
+Ubuntu 23.10 以降のノードは、AppArmor が user namespace を制限するので、DaemonSet だけでは `rootless_build` の job が失敗する(`unshare` が断られる)。
+ノードの設定で `kernel.apparmor_restrict_unprivileged_userns=0` にする。ノード全体の制限を外すことになるので、DaemonSet では自動で変えない。
+
 ## 使用量が出ないとき
 
 watcher のログに「仕事に失敗しました」(`step=usage`)が出る。
