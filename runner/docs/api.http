@@ -7,6 +7,7 @@
 @baseUrl = http://127.0.0.1:18080
 # compose.k3s.yaml の PaaS の鍵(検証用の環境だけで使う値)
 @paasApiKey = e2e-paas-api-key-00000000000000000000
+@registryPassword = dummy-registry-password
 
 ### 動いているかを確かめる(200。鍵は要らない)
 GET {{baseUrl}}/healthz

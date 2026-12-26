@@ -62,7 +62,9 @@ func pullSecretManifest(workload model.Workload, owner metav1.Object) (*corev1.S
 }
 
 // addImagePullAuth は、image_pull_auth のある版の Pod に、認証の Secret を指定する。指定が無ければ何も変えない
-// (今動いている Pod を作り直さないため)。いつも取り直すのは、ノードに残ったイメージを、鍵の無い Pod に使わせないため。
+// (今動いている Pod を作り直さないため)。
+// いつも取り直すのは、取り直すたびに、鍵が使えることを確かめるため。
+// 鍵の無い Pod がノードに残ったイメージを使うことは、これでは防げない。防ぐのは Kubernetes 1.35 以降の KubeletEnsureSecretPulledImages。
 func addImagePullAuth(pod *corev1.PodSpec, workload model.Workload, config string) {
 	if workload.Spec.PullAuth == nil {
 		return

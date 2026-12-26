@@ -1627,6 +1627,7 @@ components:
           additionalProperties: false
           description: |
             非公開レジストリの認証情報。`job` と `long_running` の両方で使える。応答では返さない。
+            名前から http と判断されるレジストリ(localhost、内部のアドレス)には、平文で送る。
             イメージの digest への固定と、ノードがイメージを取るときに使う。指定した版の Pod は、毎回イメージを取り直す(`imagePullPolicy: Always`)
           required: [username, password]
           properties:
